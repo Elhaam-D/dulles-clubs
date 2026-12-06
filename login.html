@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login - Dulles Clubs</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+
+  <header>
+    <div class="logo-container">
+      <a href="index.html" style="display:flex; align-items:center; gap:0.8rem; text-decoration:none; color:white;">
+        <img src="logo.png" alt="Dulles High School Logo" class="header-logo">
+        <h1>Dulles Clubs and Organizations</h1>
+      </a>
+    </div>
+    <div class="header-right">
+      <nav class="main-nav">
+        <a href="index.html" class="nav-link">Clubs</a>
+        <a href="calendar.html" class="nav-link">Calendar</a>
+      </nav>
+      <label class="theme-switch" title="Toggle Light/Dark Mode">
+        <input type="checkbox" id="theme-toggle" onchange="toggleTheme()">
+        <span class="slider">
+          <span class="icon-sun">☼</span>
+          <span class="icon-moon">☾</span>
+        </span>
+      </label>
+      <div id="auth-nav-container" class="nav-btns"></div>
+    </div>
+  </header>
+
+  <div class="container" style="max-width: 400px; margin-top: 4rem;">
+    <div class="club-detail-card">
+      <h2>Admin Login</h2>
+      <p style="margin-bottom:1rem; font-size:0.9rem; color:#666;">Editing access requires teacher/administrator authentication.</p>
+      
+      <form id="login-form">
+        <div class="form-group">
+          <label>School Email</label>
+          <input type="email" id="email" placeholder="teacher@fortbendisd.gov" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="password" placeholder="Enter administrative password" required>
+        </div>
+        <button type="submit" class="btn btn-login" style="width:100%; margin-bottom: 0.5rem;">Login to Edit</button>
+        <div style="text-align: right;">
+          <a href="#" onclick="alert('Password reset instructions have been sent to your FBISD email.'); return false;" style="font-size: 0.85rem; color: var(--dulles-navy);">Forgot Password?</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script>
+    document.getElementById("login-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = document.getElementById("email").value;
+      const pw = document.getElementById("password").value;
+      
+      if (loginAdmin(pw)) {
+        const redirectUrl = sessionStorage.getItem("dulles_redirect_after_login");
+        if (redirectUrl) {
+          sessionStorage.removeItem("dulles_redirect_after_login");
+          window.location.href = redirectUrl;
+        } else {
+          window.location.href = "index.html";
+        }
+      } else {
+        alert("Incorrect password. (Default prototype password: viking123)");
+      }
+    });
+  </script>
+</body>
+</html>

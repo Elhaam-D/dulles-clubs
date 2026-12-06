@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Club Information - Dulles High School</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+
+  <header>
+    <div class="logo-container">
+      <a href="index.html" style="display:flex; align-items:center; gap:0.8rem; text-decoration:none; color:white;">
+        <img src="logo.png" alt="Dulles High School Logo" class="header-logo">
+        <h1>Dulles Clubs and Organizations</h1>
+      </a>
+    </div>
+    <div class="header-right">
+      <nav class="main-nav">
+        <a href="index.html" class="nav-link active">Clubs</a>
+        <a href="calendar.html" class="nav-link">Calendar</a>
+      </nav>
+      <label class="theme-switch" title="Toggle Light/Dark Mode">
+        <input type="checkbox" id="theme-toggle" onchange="toggleTheme()">
+        <span class="slider">
+          <span class="icon-sun">☼</span>
+          <span class="icon-moon">☾</span>
+        </span>
+      </label>
+      <div id="auth-nav-container" class="nav-btns"></div>
+    </div>
+  </header>
+
+  <div class="container" id="detail-container">
+    <!-- Detailed content injected by JS -->
+  </div>
+
+<!-- Notify Me Modal Backdrop -->
+<div id="notify-modal" class="notify-modal">
+  <div class="notify-content">
+    <h3>Get Notified</h3>
+    <p style="margin-top:0.5rem; font-size:0.9rem;">Enter your email to receive updates when details, dates, or application status change for this club.</p>
+    <div class="form-group" style="margin-top:1rem;">
+      <label for="notify-email">Email Address</label>
+      <input type="email" id="notify-email" placeholder="student@fortbendisd.gov" required>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1.5rem;">
+      <button class="btn btn-secondary" onclick="closeNotifyModal()">Cancel</button>
+      <button class="btn btn-login" onclick="submitNotification()">Subscribe</button>
+    </div>
+  </div>
+</div>
+
+  <script src="js/data.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/club-detail.js"></script>
+</body>
+</html>
