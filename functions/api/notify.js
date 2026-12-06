@@ -1,14 +1,28 @@
+// functions/api/notify.js
+
 export async function onRequestPost(context) {
-    try {
-      const { clubId, email } = await context.request.json();
-      
-      // In production with Cloudflare KV, store the email:
-      // await context.env.NOTIFICATIONS_KV.put(`${clubId}:${email}`, new Date().toISOString());
-  
-      return new Response(JSON.stringify({ success: true, message: `Subscribed ${email} to ${clubId}` }), {
-        headers: { "Content-Type": "application/json" }
+  try {
+    // Parse the JSON payload sent from your frontend (club-detail.js)
+    const { email, clubId } = await context.request.json();
+
+    if (!email) {
+      return new Response(JSON.stringify({ error: "Email is required" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
       });
-    } catch (err) {
-      return new Response(JSON.stringify({ success: false, error: err.message }), { status: 400 });
     }
+
+    // TODO: Add your database saving or email provider logic here (e.g., Resend)
+
+    return new Response(JSON.stringify({ success: true, message: "Subscribed successfully!" }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+
+  } catch (err) {
+    return new Response(JSON.stringify({ error: err.message }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
   }
+}
