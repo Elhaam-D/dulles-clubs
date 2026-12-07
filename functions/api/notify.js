@@ -4,7 +4,7 @@ export async function onRequestPost(context) {
     const { type, email, emails, clubId, clubName, changes } = body;
     const displayClub = clubName || clubId || "Dulles High School Club";
 
-    // Case 1: Club Officer/Sponsor clicks "Save Changes and Notify Subscribers"
+    // 1. Broadcast update to subscribers
     if (type === "update" || Array.isArray(emails)) {
       const recipientList = Array.isArray(emails) ? emails : [];
 
@@ -16,11 +16,11 @@ export async function onRequestPost(context) {
       }
 
       const changeDetails = changes
-        ? `<p><strong>Summary of Updates:</strong></p><p>${changes}</p>`
-        : `<p>Please visit the Dulles High School Clubs &amp; Organizations directory to view the latest meeting details and announcements.</p>`;
+        ? `<p><strong>Summary of Updates:</strong></p>${changes}`
+        : `<p>Please visit the Dulles High School Clubs &amp; Organizations directory to view the latest details.</p>`;
 
       for (const recipient of recipientList) {
-        await fetch(context.env.GMAIL_SCRIPT_URL, {
+        const res = await fetch(context.env.GMAIL_SCRIPT_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -35,6 +35,10 @@ export async function onRequestPost(context) {
             `,
           }),
         });
+
+        if (res.status >= 400) {
+          throw new Error(`Gmail script returned status ${res.status}`);
+        }
       }
 
       return new Response(
@@ -43,7 +47,7 @@ export async function onRequestPost(context) {
       );
     }
 
-    // Case 2: Student subscribes via "Notify Me"
+    // 2. Single student subscription confirmation
     if (!email) {
       return new Response(JSON.stringify({ error: "Email address is required." }), {
         status: 400,
@@ -51,7 +55,7 @@ export async function onRequestPost(context) {
       });
     }
 
-    const response = await fetch(context.env.GMAIL_SCRIPT_URL, {
+    const res = await fetch(context.env.GMAIL_SCRIPT_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -66,8 +70,8 @@ export async function onRequestPost(context) {
       }),
     });
 
-    if (!response.ok) {
-      throw new Error("Failed to send email via Gmail service.");
+    if (res.status >= 400) {
+      throw new Error(`Gmail script returned status ${res.status}`);
     }
 
     return new Response(
