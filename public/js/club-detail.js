@@ -230,16 +230,17 @@ function discardClubDraft() {
   location.reload();
 }
 
-function saveClubDetails(clubId, sendNotification) {
+async function saveClubDetails(clubId, sendNotification) {
   const clubs = getClubs();
   const index = clubs.findIndex(c => c.id === clubId);
 
   if (index !== -1) {
+    const oldClub = { ...clubs[index] };
     const checkedBoxes = document.querySelectorAll('input[name="admin-category"]:checked');
     const selectedCategories = Array.from(checkedBoxes).map(cb => cb.value);
 
-    clubs[index] = {
-      ...clubs[index],
+    const updatedClub = {
+      ...oldClub,
       name: document.getElementById("name").value,
       categories: selectedCategories,
       description: document.getElementById("description").value,
@@ -257,21 +258,126 @@ function saveClubDetails(clubId, sendNotification) {
       requirements: document.getElementById("requirements").value
     };
 
+    // Detect exactly which fields changed so subscribers know what was updated
+    const fieldLabels = {
+      name: "Club Name",
+      description: "Description",
+      officers: "Officers",
+      sponsor: "Sponsor",
+      sponsorEmail: "Sponsor Email",
+      clubEmail: "Club Email",
+      meetingDates: "Meeting Dates",
+      roomNumber: "Room Number",
+      remindCode: "Remind Code",
+      interestForm: "Interest Form URL",
+      applicationForm: "Application Form URL",
+      formDueDate: "Form Due Date",
+      requirements: "Requirements"
+    };
+
+    const changeList = [];
+    for (const [key, label] of Object.entries(fieldLabels)) {
+      if ((oldClub[key] || "") !== (updatedClub[key] || "")) {
+        changeList.push(`<li><strong>${label}:</strong> ${updatedClub[key] || "Cleared"}</li>`);
+      }
+    }
+    if (oldClub.applicationOpen !== updatedClub.applicationOpen) {
+      changeList.push(`<li><strong>Application Status:</strong> ${updatedClub.applicationOpen ? "Open" : "Closed"}</li>`);
+    }
+    const oldCats = (oldClub.categories || []).slice().sort().join(", ");
+    const newCats = selectedCategories.slice().sort().join(", ");
+    if (oldCats !== newCats) {
+      changeList.push(`<li><strong>Categories:</strong> ${newCats || "None"}</li>`);
+    }
+
+    const changesHtml = changeList.length > 0
+      ? `<ul>${changeList.join("")}</ul>`
+      : "<p>General club information was reviewed and updated.</p>";
+
+    clubs[index] = updatedClub;
     saveClubs(clubs);
     localStorage.removeItem("dulles_edit_draft");
 
     if (sendNotification) {
-      fetch('/api/update-club', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ clubId, data: clubs[index] })
-      });
-      alert("Club details updated and notification emails queued for subscribers!");
+      const allSubs = JSON.parse(localStorage.getItem("dulles_subscribers") || "{}");
+      const clubSubscribers = allSubs[clubId] || [];
+
+      if (clubSubscribers.length === 0) {
+        alert("Club details saved. There are currently no subscribers registered for this club yet.");
+      } else {
+        try {
+          const res = await fetch('/api/notify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: "update",
+              clubId,
+              clubName: updatedClub.name,
+              emails: clubSubscribers,
+              changes: changesHtml
+            })
+          });
+          if (!res.ok) throw new Error("Failed to send notification emails.");
+          alert(`Club details updated and notification emails sent to ${clubSubscribers.length} subscriber(s)!`);
+        } catch (err) {
+          alert(`Club details saved, but email delivery encountered an error: ${err.message}`);
+        }
+      }
     } else {
       alert("Club details saved successfully.");
     }
 
     window.location.href = `club.html?id=${clubId}`;
+  }
+}
+
+function openNotifyModal() {
+  const modal = document.getElementById("notify-modal");
+  if (modal) modal.style.display = "flex";
+}
+
+function closeNotifyModal() {
+  const modal = document.getElementById("notify-modal");
+  if (modal) modal.style.display = "none";
+}
+
+async function submitNotification() {
+  const emailInput = document.getElementById("notify-email");
+  const email = emailInput ? emailInput.value.trim() : "";
+  const params = new URLSearchParams(window.location.search);
+  const clubId = params.get("id");
+  const club = getClubs().find(c => c.id === clubId);
+  const clubName = club ? club.name : clubId;
+
+  if (!email) return;
+
+  // Save subscriber locally until Cloudflare D1 is wired up
+  const allSubs = JSON.parse(localStorage.getItem("dulles_subscribers") || "{}");
+  if (!allSubs[clubId]) allSubs[clubId] = [];
+  if (!allSubs[clubId].includes(email)) {
+    allSubs[clubId].push(email);
+    localStorage.setItem("dulles_subscribers", JSON.stringify(allSubs));
+  }
+
+  try {
+    const res = await fetch('/api/notify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: "subscribe",
+        clubId,
+        clubName,
+        email
+      })
+    });
+
+    if (!res.ok) throw new Error("Server error while sending confirmation.");
+
+    alert(`A confirmation email has been sent to ${email} for ${clubName}.`);
+    emailInput.value = "";
+    closeNotifyModal();
+  } catch (err) {
+    alert(`Could not send confirmation email: ${err.message}`);
   }
 }
 
