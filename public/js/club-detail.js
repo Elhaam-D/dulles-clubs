@@ -299,29 +299,22 @@ async function saveClubDetails(clubId, sendNotification) {
     localStorage.removeItem("dulles_edit_draft");
 
     if (sendNotification) {
-      const allSubs = JSON.parse(localStorage.getItem("dulles_subscribers") || "{}");
-      const clubSubscribers = allSubs[clubId] || [];
-
-      if (clubSubscribers.length === 0) {
-        alert("Club details saved. There are currently no subscribers registered for this club yet.");
-      } else {
-        try {
-          const res = await fetch('/api/notify', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              type: "update",
-              clubId,
-              clubName: updatedClub.name,
-              emails: clubSubscribers,
-              changes: changesHtml
-            })
-          });
-          if (!res.ok) throw new Error("Failed to send notification emails.");
-          alert(`Club details updated and notification emails sent to ${clubSubscribers.length} subscriber(s)!`);
-        } catch (err) {
-          alert(`Club details saved, but email delivery encountered an error: ${err.message}`);
-        }
+      try {
+        const res = await fetch('/api/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: "update",
+            clubId,
+            clubName: updatedClub.name,
+            changes: changesHtml
+          })
+        });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error || "Failed to send notification emails.");
+        alert(result.message);
+      } catch (err) {
+        alert(`Club details saved, but email delivery encountered an error: ${err.message}`);
       }
     } else {
       alert("Club details saved successfully.");

@@ -1,16 +1,33 @@
 export async function onRequestPost(context) {
   try {
     const body = await context.request.json();
-    const { type, email, emails, clubId, clubName, changes } = body;
+    const { type, email, clubId, clubName, changes } = body;
     const displayClub = clubName || clubId || "Dulles High School Club";
 
-    // 1. Broadcast update to subscribers
-    if (type === "update" || Array.isArray(emails)) {
-      const recipientList = Array.isArray(emails) ? emails : [];
+    if (!clubId) {
+      return new Response(JSON.stringify({ error: "Club ID is required." }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    // 1. Admin clicks "Save & Notify Subscribers" -> Query D1 for all subscribers of this club
+    if (type === "update") {
+      const { results } = await context.env.DB.prepare(
+        "SELECT email FROM subscribers WHERE club_id = ?"
+      )
+        .bind(clubId)
+        .all();
+
+      const recipientList = (results || []).map((row) => row.email);
 
       if (recipientList.length === 0) {
         return new Response(
-          JSON.stringify({ success: true, message: "No subscribers to notify." }),
+          JSON.stringify({
+            success: true,
+            count: 0,
+            message: "Club details saved. There are currently no subscribers registered for this club yet.",
+          }),
           { status: 200, headers: { "Content-Type": "application/json" } }
         );
       }
@@ -42,18 +59,28 @@ export async function onRequestPost(context) {
       }
 
       return new Response(
-        JSON.stringify({ success: true, message: `Notified ${recipientList.length} subscriber(s).` }),
+        JSON.stringify({
+          success: true,
+          count: recipientList.length,
+          message: `Club details updated and notification emails sent to ${recipientList.length} subscriber(s)!`,
+        }),
         { status: 200, headers: { "Content-Type": "application/json" } }
       );
     }
 
-    // 2. Single student subscription confirmation
+    // 2. Student clicks "Notify Me" -> Save to D1 and send confirmation email
     if (!email) {
       return new Response(JSON.stringify({ error: "Email address is required." }), {
         status: 400,
         headers: { "Content-Type": "application/json" },
       });
     }
+
+    await context.env.DB.prepare(
+      "INSERT OR IGNORE INTO subscribers (club_id, email) VALUES (?, ?)"
+    )
+      .bind(clubId, email.trim().toLowerCase())
+      .run();
 
     const res = await fetch(context.env.GMAIL_SCRIPT_URL, {
       method: "POST",
